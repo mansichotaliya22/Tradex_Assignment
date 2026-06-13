@@ -1,0 +1,12 @@
+version: "3.9"
+
+services:
+  app:
+    build: .
+    container_name: tradex-app
+    ports:
+      - "8000:8000"
+    environment:
+      - TICKS_PATH=/app/ticks.jsonl
+      - DATABASE_URL=sqlite:///./ticks.db
+    restart: unless-stopped

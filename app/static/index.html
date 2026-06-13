@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TradeX OHLCV Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 32px 24px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #6b7280;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .card h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 16px;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      color: #9ca3af;
+      font-weight: 500;
+    }
+
+    .form-group input, .form-group select {
+      background: #0f1117;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      color: #e0e0e0;
+      font-size: 13px;
+      padding: 8px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      border-color: #3b82f6;
+    }
+
+    .form-group input { width: 220px; }
+    .form-group select { width: 160px; }
+
+    button {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      height: 36px;
+    }
+
+    button:hover { background: #2563eb; }
+    button:disabled { background: #374151; color: #6b7280; cursor: not-allowed; }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .badge-green  { background: #064e3b; color: #34d399; }
+    .badge-blue   { background: #1e3a5f; color: #60a5fa; }
+    .badge-red    { background: #4c1d1d; color: #f87171; }
+    .badge-gray   { background: #1f2937; color: #9ca3af; }
+
+    .stat-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .stat {
+      background: #0f1117;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 12px 16px;
+      min-width: 120px;
+    }
+
+    .stat .label { font-size: 11px; color: #6b7280; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat .value { font-size: 18px; font-weight: 700; color: #f9fafb; }
+    .stat .value.green { color: #34d399; }
+    .stat .value.red   { color: #f87171; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid #2a2d3a;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #1f2230;
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover { background: #1f2230; }
+    tbody tr:last-child { border-bottom: none; }
+
+    tbody td {
+      padding: 10px 14px;
+      color: #d1d5db;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .td-bucket { color: #9ca3af; font-size: 12px; }
+    .td-up   { color: #34d399; font-weight: 600; }
+    .td-down { color: #f87171; font-weight: 600; }
+    .td-vol  { color: #60a5fa; }
+
+    .arrow-up   { color: #34d399; }
+    .arrow-down { color: #f87171; }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 0;
+      color: #4b5563;
+      font-size: 14px;
+    }
+
+    .error-msg {
+      background: #4c1d1d;
+      border: 1px solid #7f1d1d;
+      border-radius: 8px;
+      padding: 12px 16px;
+      color: #f87171;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 48px 0;
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    #health-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #374151;
+      display: inline-block;
+      margin-right: 6px;
+    }
+    #health-dot.online  { background: #34d399; box-shadow: 0 0 6px #34d399; }
+    #health-dot.offline { background: #f87171; }
+
+    #health-text { font-size: 13px; color: #9ca3af; }
+  </style>
+</head>
+<body>
+
+  <h1>📈 TradeX OHLCV Viewer</h1>
+  <p class="subtitle">
+    <span id="health-dot"></span>
+    <span id="health-text">Checking server...</span>
+  </p>
+
+  <!-- Query Form -->
+  <div class="card">
+    <h2>Query Candles</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Interval</label>
+        <select id="interval">
+          <option value="1min">1 Minute</option>
+          <option value="daily">Daily</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Instrument Token</label>
+        <input id="token" type="number" value="738561" placeholder="e.g. 738561" />
+      </div>
+      <div class="form-group">
+        <label>From</label>
+        <input id="from" type="text" value="2026-06-09T09:00:00Z" placeholder="2026-06-09T09:00:00Z" />
+      </div>
+      <div class="form-group">
+        <label>To</label>
+        <input id="to" type="text" value="2026-06-09T16:00:00Z" placeholder="2026-06-09T16:00:00Z" />
+      </div>
+      <button id="fetchBtn" onclick="fetchCandles()">Fetch Candles</button>
+    </div>
+    <div id="error-box"></div>
+  </div>
+
+  <!-- Summary Stats -->
+  <div id="stats-section" style="display:none">
+    <div class="stat-row" id="stats-row"></div>
+  </div>
+
+  <!-- Results Table -->
+  <div class="card">
+    <div class="status-bar">
+      <h2 style="margin:0">Candles</h2>
+      <span id="result-badge" class="badge badge-gray">No data</span>
+    </div>
+    <div id="table-container">
+      <div class="empty-state">Fill in the form above and click "Fetch Candles"</div>
+    </div>
+  </div>
+
+<script>
+  // Health check
+  async function checkHealth() {
+    try {
+      const res = await fetch('/health');
+      const data = await res.json();
+      const dot = document.getElementById('health-dot');
+      const txt = document.getElementById('health-text');
+      if (data.status === 'ok') {
+        dot.className = 'online';
+        txt.textContent = 'Server online';
+        txt.style.color = '#34d399';
+      }
+    } catch {
+      document.getElementById('health-dot').className = 'offline';
+      document.getElementById('health-text').textContent = 'Server offline';
+    }
+  }
+
+  async function fetchCandles() {
+    const interval = document.getElementById('interval').value;
+    const token    = document.getElementById('token').value.trim();
+    const from     = document.getElementById('from').value.trim();
+    const to       = document.getElementById('to').value.trim();
+    const btn      = document.getElementById('fetchBtn');
+    const errBox   = document.getElementById('error-box');
+
+    errBox.innerHTML = '';
+
+    if (!token || !from || !to) {
+      errBox.innerHTML = '<div class="error-msg">Please fill in all fields.</div>';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Loading...';
+    document.getElementById('table-container').innerHTML = '<div class="loading">Fetching candles...</div>';
+    document.getElementById('stats-section').style.display = 'none';
+
+    try {
+      const url = `/ohlcv/${interval}?instrument_token=${token}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+      const res = await fetch(url);
+
+      if (!res.ok) {
+        const err = await res.json();
+        errBox.innerHTML = `<div class="error-msg">Error ${res.status}: ${err.detail || 'Unknown error'}</div>`;
+        document.getElementById('table-container').innerHTML = '<div class="empty-state">No data to display.</div>';
+        document.getElementById('result-badge').className = 'badge badge-red';
+        document.getElementById('result-badge').textContent = `Error ${res.status}`;
+        return;
+      }
+
+      const candles = await res.json();
+      renderResults(candles, interval);
+
+    } catch (e) {
+      errBox.innerHTML = `<div class="error-msg">Network error: ${e.message}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Fetch Candles';
+    }
+  }
+
+  function fmt(n) {
+    return typeof n === 'number' ? n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n;
+  }
+
+  function fmtVol(n) {
+    if (n >= 1_000_000) return (n / 1_000_000).toFixed(2) + 'M';
+    if (n >= 1_000)     return (n / 1_000).toFixed(1) + 'K';
+    return n.toLocaleString();
+  }
+
+  function renderResults(candles, interval) {
+    const badge = document.getElementById('result-badge');
+
+    if (!candles.length) {
+      document.getElementById('table-container').innerHTML = '<div class="empty-state">No candles found for this range.</div>';
+      badge.className = 'badge badge-gray';
+      badge.textContent = '0 candles';
+      return;
+    }
+
+    // Summary stats
+    const allHigh  = Math.max(...candles.map(c => c.high));
+    const allLow   = Math.min(...candles.map(c => c.low));
+    const totalVol = candles.reduce((s, c) => s + c.volume, 0);
+    const first    = candles[0];
+    const last     = candles[candles.length - 1];
+    const change   = last.close - first.open;
+    const changePct = ((change / first.open) * 100).toFixed(2);
+    const isUp     = change >= 0;
+
+    document.getElementById('stats-section').style.display = 'block';
+    document.getElementById('stats-row').innerHTML = `
+      <div class="stat"><div class="label">Candles</div><div class="value">${candles.length}</div></div>
+      <div class="stat"><div class="label">Day Open</div><div class="value">${fmt(first.open)}</div></div>
+      <div class="stat"><div class="label">Day Close</div><div class="value">${fmt(last.close)}</div></div>
+      <div class="stat"><div class="label">Day High</div><div class="value green">${fmt(allHigh)}</div></div>
+      <div class="stat"><div class="label">Day Low</div><div class="value red">${fmt(allLow)}</div></div>
+      <div class="stat"><div class="label">Total Volume</div><div class="value">${fmtVol(totalVol)}</div></div>
+      <div class="stat"><div class="label">Net Change</div>
+        <div class="value ${isUp ? 'green' : 'red'}">${isUp ? '+' : ''}${fmt(change)} (${isUp ? '+' : ''}${changePct}%)</div>
+      </div>
+    `;
+
+    badge.className = `badge ${isUp ? 'badge-green' : 'badge-red'}`;
+    badge.textContent = `${candles.length} candles · ${isUp ? '▲' : '▼'} ${Math.abs(changePct)}%`;
+
+    const rows = candles.map(c => {
+      const up = c.close >= c.open;
+      const arrow = up ? '<span class="arrow-up">▲</span>' : '<span class="arrow-down">▼</span>';
+      return `
+        <tr>
+          <td class="td-bucket">${c.bucket.replace('T', ' ').replace('Z', '')}</td>
+          <td>${fmt(c.open)}</td>
+          <td class="td-up">${fmt(c.high)}</td>
+          <td class="td-down">${fmt(c.low)}</td>
+          <td class="${up ? 'td-up' : 'td-down'}">${arrow} ${fmt(c.close)}</td>
+          <td class="td-vol">${fmtVol(c.volume)}</td>
+        </tr>`;
+    }).join('');
+
+    document.getElementById('table-container').innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Bucket</th>
+            <th>Open</th>
+            <th>High</th>
+            <th>Low</th>
+            <th>Close</th>
+            <th>Volume</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  }
+
+  checkHealth();
+</script>
+</body>
+</html>
